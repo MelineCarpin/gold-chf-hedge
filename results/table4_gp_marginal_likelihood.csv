@@ -1,0 +1,4 @@
+Outcome,"Log ML, linear kernel","Log ML, linear + RBF",Difference,RBF length scale (% SMI),RBF amplitude,Fitted kernel
+Gold in CHF,-1729.4597815588256,-1728.5229205496728,0.9368610091528353,2.5211804926993824,0.21118567041144695,0.001**2 * DotProduct(sigma_0=0.0315) + 0.211**2 * RBF(length_scale=1.04) + WhiteKernel(noise_level=6.04)
+Gold in USD,-1754.90753468913,-1754.6795389142073,0.2279957749226469,3.0066745112217856,0.1728024426275329,0.273**2 * DotProduct(sigma_0=0.01) + 0.173**2 * RBF(length_scale=1.23) + WhiteKernel(noise_level=6.47)
+USD/CHF,-1406.103881782894,-1374.825809383389,31.278072399504936,1.6579793835484908,6.033325912305337,0.00535**2 * DotProduct(sigma_0=0.0279) + 6.03**2 * RBF(length_scale=0.681) + WhiteKernel(noise_level=2.12)

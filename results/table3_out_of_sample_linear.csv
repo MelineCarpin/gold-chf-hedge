@@ -1,0 +1,7 @@
+Outcome,Subset,Weeks,RMSE model (%),RMSE benchmark (%),Model better?
+Gold in CHF,All test weeks,457,2.0950460185632895,2.1171270240600735,True
+Gold in CHF,Large-loss test weeks,35,3.0842769383536504,3.270932869637585,True
+Gold in USD,All test weeks,457,2.3071174585246834,2.25902387029737,False
+Gold in USD,Large-loss test weeks,35,3.7074077421021605,3.5009750855343427,False
+USD/CHF,All test weeks,457,1.0662940360480178,1.0432384188162545,False
+USD/CHF,Large-loss test weeks,35,1.4886620438452358,1.4471042395561837,False
