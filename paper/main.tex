@@ -1,0 +1,318 @@
+% ADA 2026 semester project -- Meline Carpin
+% SIAM article style (Overleaf template "Template for SIAM Journals", class siamart171218).
+% Put this file, references.bib and the folder figures/ in the Overleaf project, then
+% set main.tex as the main document (Menu > Main document).
+\documentclass[onefignum,onetabnum]{siamart171218}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{url}
+\usepackage{cleveref}
+\graphicspath{{figures/}}
+
+\newcommand{\pct}{\,\%}
+
+\headers{Gold as a hedge for a Swiss-franc investor}{M. Carpin}
+
+\title{Does Gold Still Protect a Swiss-Franc Investor When the SMI Falls?\thanks{Semester project,
+Advanced Data Analytics, HEC Lausanne, autumn 2026. Code and instructions:
+\url{https://github.com/MelineCarpin/gold-chf-hedge}.}}
+
+\author{M\'eline Carpin\thanks{HEC Lausanne, University of Lausanne
+  (\email{meline.carpin@unil.ch}).}}
+
+\begin{document}
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+Gold is widely held as protection against equity crashes, and in US dollars it does rise when stocks fall sharply. For an investor whose home currency is the Swiss franc, that protection may be cancelled, because the franc itself tends to appreciate in the same weeks. Using 1{,}202 weekly returns from 2003 to 2026, I estimate the response of gold in francs and in dollars to large losses of the Swiss Market Index (SMI) with a linear regression that has an extra slope for large-loss weeks, a Gaussian process that imposes no threshold, and a Gaussian mixture that lets the data define market regimes. In an average large-loss week gold gains 0.54\% in dollars but loses 0.16\% in francs (95\% interval $-1.24$\% to $+0.93$\%); the gap is exactly the franc's appreciation, and all three methods agree. I then ask whether next month's correlation of gold in francs with the SMI can be forecast. Past correlations of gold in dollars and of the franc with the SMI improve on the historical mean by 4.4\% out of sample (Clark--West $p=0.006$), while market stress adds nothing; 58\% of the monthly variation is sampling noise, which caps any forecast. In a portfolio of the SMI and gold, gold lowers volatility from 12.5\% to 9.7\% over 2018--2026, but the forecast does not improve the portfolio. Gold diversifies a franc investor; it does not protect them in a crash.
+\end{abstract}
+
+\begin{keywords}
+gold, safe haven, Swiss franc, Gaussian process regression, Gaussian mixture, forecast evaluation
+\end{keywords}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+When stock markets fall, investors buy gold. The evidence for gold as a ``safe haven'' is, however, almost always measured in US dollars. A Swiss investor holds Swiss shares and spends Swiss francs, and the franc is itself a safe-haven currency: it tends to appreciate against the dollar exactly when global risk rises. If gold rises 1\% in dollars in a bad week while the dollar loses 1\% against the franc, the Swiss investor gains nothing. Whether gold protects a franc investor is therefore an empirical question that the dollar evidence does not answer.
+
+This paper answers it with weekly data on gold, the USD/CHF exchange rate and the Swiss Market Index (SMI) from September 2003 to September 2026. It makes three contributions.
+
+\begin{enumerate}
+\item \emph{Protection in crashes.} I measure the response of gold in francs and in dollars to large SMI losses with three methods of increasing flexibility: a linear regression with a separate slope in large-loss weeks, a Gaussian process (GP) regression that estimates the whole response curve without a threshold, and a Gaussian mixture model (GMM) that defines market regimes from the data. Because gold in francs equals gold in dollars plus the USD/CHF return (in logs), the gap between the two currencies can be attributed exactly to the franc.
+\item \emph{Forecasting the hedge.} I ask whether next month's correlation of gold in francs with the SMI, the quantity that decides whether gold protects, can be forecast beyond its own past, using market stress and the franc.
+\item \emph{Economic value.} I translate the results into a portfolio of the SMI and gold, and ask whether gold, and the forecast, reduce the risk a franc investor bears.
+\end{enumerate}
+
+The answer is consistent across methods. Gold protects in dollars but not in francs: the franc's appreciation in large-loss weeks removes the gain. The hedge is only weakly forecastable, and the forecast has no economic value. Gold nevertheless lowers the risk of a franc portfolio substantially, through diversification rather than crash protection.
+
+% =====================================================================
+\section{Research question and related literature}
+\label{sec:question}
+
+\paragraph{Research question} \emph{In weekly data from 2003 to 2026, does gold still rise in Swiss francs during large SMI losses, or does the franc's own appreciation cancel the protection gold offers in US dollars?} A forecasting part asks \emph{whether next month's correlation between gold in francs and the SMI can be forecast beyond its own past, using market stress and the franc}, and an application asks what either is worth to a franc investor.
+
+\paragraph{Gold as a hedge and a safe haven} Baur and Lucey~\cite{baur2010lucey} distinguish a \emph{hedge}, an asset uncorrelated with stocks on average, from a \emph{safe haven}, an asset uncorrelated with or rising against stocks in a market crash. With US, UK and German data they find that gold is both, but that the safe-haven effect is short-lived. Baur and McDermott~\cite{baur2010mcdermott} extend the analysis to many countries over 1979--2009 and find that gold is a hedge and a safe haven for major European markets and the US, but not for Australia, Canada, Japan or large emerging markets. Both studies, like most of the literature, measure gold in US dollars. Reboredo~\cite{reboredo2013} studies the link between gold and the dollar itself and finds that gold hedges dollar depreciation, which already suggests that the currency of measurement matters.
+
+\paragraph{The franc as a safe-haven currency} Ranaldo and S\"oderlind~\cite{ranaldo2010} document that the Swiss franc appreciates against the dollar when US stock prices fall and market volatility rises. Grisse and Nitschka~\cite{grisse2015} refine this: in response to global risk the franc appreciates against the euro and carry-trade currencies, but can depreciate against the dollar, the yen and the pound, and the link varies over time. A franc investor holding gold therefore faces two safe-haven assets moving at the same time, and their interaction is not obvious in advance.
+
+\paragraph{Gap} I am not aware of a study that measures gold's safe-haven property \emph{from the point of view of a franc investor} and attributes the difference to the franc. The forecasting part relates to the literature on time-varying correlations, where dedicated models such as DCC-GARCH~\cite{engle2002} exist; here I deliberately stay with the methods of the course and test what they can and cannot do.
+
+% =====================================================================
+\section{Methodology}
+\label{sec:method}
+
+Returns are log returns, so that $r^{G,CHF}_t = r^{G,USD}_t + r^{FX}_t$ holds exactly, where $r^{FX}$ is the return of USD/CHF (francs per dollar; a negative value means the franc appreciates). Every model is fitted on 2003--2017 and evaluated on 2018--2026. The steps are chosen so that each one addresses a limitation of the previous one.
+
+\subsection{Step 1: linear regression with a large-loss slope}
+\label{sec:linear}
+For each outcome $y \in \{r^{G,CHF}, r^{G,USD}, r^{FX}\}$,
+\begin{equation}
+\label{eq:tail}
+y_t = \alpha + \beta\, r^{SMI}_t + \gamma\, r^{SMI}_t D_t + \varepsilon_t, \qquad D_t = \mathbf{1}\{r^{SMI}_t < q_{0.10}\},
+\end{equation}
+where $q_{0.10}$ is the 10th percentile of weekly SMI returns \emph{in the training sample only}, so that the test period does not inform the threshold. The answer is the fitted return in an average large-loss week, $\alpha + (\beta+\gamma)\,\bar r^{SMI}_D$, with a 95\% confidence interval; gold protects if it is non-negative. Standard errors are Newey--West with four lags~\cite{newey1987}, because weekly returns can be autocorrelated and heteroskedastic. Since the three regressions share the same regressors, OLS coefficients satisfy $\hat\theta^{CHF} = \hat\theta^{USD} + \hat\theta^{FX}$ exactly, so the franc's contribution is measured without approximation. The model assumes one fixed threshold and a straight line inside the tail; I check both by plotting residuals across bins of the SMI return and by moving the threshold to the 5th percentile.
+
+\subsection{Step 2: Gaussian process regression}
+\label{sec:gp}
+A GP~\cite{rasmussen2006} models $y_t = f(r^{SMI}_t) + \varepsilon_t$ with a prior over functions $f$ and returns a posterior mean curve with an uncertainty band, without a threshold. The kernel is
+\begin{equation}
+\label{eq:kernel}
+k(x,x') = \sigma_L^2\,(\sigma_0^2 + x x') + \sigma_R^2 \exp\!\left(-\frac{(x-x')^2}{2\ell^2}\right) + \sigma_n^2\, \delta_{xx'},
+\end{equation}
+a straight line whose level and slope are estimated, plus a smooth departure (RBF) that the data can switch on, plus noise. Hyperparameters are chosen by maximising the marginal likelihood on the training sample. The length scale is bounded below at half a standard deviation of the SMI return (about 1.2\%), so that the curve cannot chase single weeks. Non-linearity is tested by comparing the log marginal likelihood with that of the linear-only kernel. As robustness checks I refit without the week of 16 January 2015, when the Swiss National Bank removed the minimum EUR/CHF exchange rate and the SMI fell \emph{because} the franc jumped, and with a rougher Mat\'ern kernel ($\nu=3/2$) instead of the RBF.
+
+\subsection{Step 3: market regimes with a Gaussian mixture}
+\label{sec:gmm}
+The threshold of Step 1 is chosen by hand. A GMM with full covariance matrices is fitted to weekly SMI returns, USD/CHF returns and the log realized volatility of the SMI within the week; gold is deliberately not an input, so the regimes are not defined by the outcome. The number of regimes $K$ is chosen by BIC~\cite{schwarz1978} with a rule fixed in advance: the smallest $K$ whose BIC is within two points of the minimum. Regimes are numbered by mean SMI return, and the mean return of each series in each regime is estimated with Newey--West intervals.
+
+\subsection{Forecasting the hedge}
+\label{sec:forecast}
+The target is $z_{T} = \operatorname{arctanh}(\rho_T)$, the Fisher transform~\cite{fisher1915} of the correlation of daily gold-in-CHF and SMI returns within month $T$; a negative correlation means gold protected that month. Predictors are measured in month $T-1$ and grouped in three blocks fixed before estimation: (A) the past of the hedge, the correlation over the last 1, 3 and 6 months; (B) market stress, the SMI's realized volatility and return and the monthly average GMM stress probability; (C) the franc, the correlations of gold in dollars and of USD/CHF with the SMI and the realized volatility of USD/CHF. Block C follows from $Cov(r^{G,CHF},r^{SMI}) = Cov(r^{G,USD},r^{SMI}) + Cov(r^{FX},r^{SMI})$.
+
+Nested ridge regressions~\cite{hoerl1970}, M1 = A, M2 = A + B, M3 = A + C and M4 = A + B + C, are compared with the historical mean and with persistence ($z_T = z_{T-1}$); a GP with one length scale per feature is fitted on all predictors. Forecasts use an \emph{expanding window}: for each test month every model is re-fitted on the months known at that time, the ridge penalty is re-chosen by time-ordered cross-validation, the GMM is re-fitted on the weeks available, and the GP's hyperparameters are re-optimised each January. Accuracy is measured by RMSE and by $R^2_{OOS} = 1 - MSE_{model}/MSE_{mean}$~\cite{campbell2008}. Nested models are compared with the Clark--West test~\cite{clark2007}, which corrects the bias of a standard comparison against the larger model; non-nested ones with Diebold--Mariano~\cite{diebold1995}. A logistic regression also predicts whether next month's correlation will be negative, scored by the Brier score against the historical frequency.
+
+\subsection{Portfolio evaluation}
+\label{sec:portfolio}
+Each month a franc investor holds the SMI and gold in CHF, with the minimum-variance gold weight
+\begin{equation}
+\label{eq:mv}
+w = \frac{\sigma_S^2 - \rho\,\sigma_S\sigma_G}{\sigma_S^2 + \sigma_G^2 - 2\rho\,\sigma_S\sigma_G}, \qquad 0 \le w \le 0.5,
+\end{equation}
+where $\sigma_S,\sigma_G$ are daily volatilities over the previous six months and $\rho$ is either the historical-mean correlation or the forecast of M3. The two strategies differ only in $\rho$, so their gap is the economic value of the forecast. They are compared with holding the SMI alone and with a fixed 10\% gold weight.
+
+% =====================================================================
+\section{Data: source and cleaning}
+\label{sec:data}
+
+Daily closing prices come from Yahoo Finance through the \texttt{yfinance} package: gold futures in dollars per ounce (\texttt{GC=F}), the USD/CHF exchange rate in francs per dollar (\texttt{CHF=X}) and the SMI price index (\texttt{\textasciicircum SSMI}). The sample starts on 17 September 2003, the first USD/CHF price, and ends on 30 September 2026. Gold in francs is gold in dollars times USD/CHF.
+
+Only days with all three prices are kept: 5{,}623 days, after dropping 384 days on which at least one market was closed: the SMI on Swiss holidays such as 1 August (147 days), gold on US holidays such as 4 July (145 days), and both around Christmas and New Year (75 days). Weekly returns run from Friday to Friday, using the last available price of each week, which gives 1{,}202 non-overlapping weeks, 745 in the training sample and 457 in the test sample. Using weekly rather than daily returns also reduces the effect of the two-hour gap between the SMI close and the gold close. The training threshold for a large loss is $-2.60$\% per week; 75 training weeks and 35 test weeks fall below it (110 in total). For the forecasting part, monthly correlations require at least 15 trading days and six months of history, which leaves 270 months (165 training, 105 test).
+
+\begin{table}[htbp]
+\caption{The data after cleaning.}
+\label{tab:data}
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+ & Full sample & Training 2003--2017 & Test 2018--2026 \\
+\midrule
+Trading days with all three prices & 5{,}623 & & \\
+Weekly returns & 1{,}202 & 745 & 457 \\
+Large-loss weeks (SMI $< -2.60$\%) & 110 & 75 & 35 \\
+Monthly correlations (forecast rows) & 270 & 165 & 105 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Yahoo Finance data are for personal use and are not redistributed: the repository contains the notebook that downloads them. Yahoo occasionally revises past prices, so a new download can differ slightly from the data used here. The SMI is a price index without dividends, which understates its return but barely affects risk measures.
+
+% =====================================================================
+\section{Implementation}
+\label{sec:implementation}
+
+The analysis is split into seven Jupyter notebooks, one per stage, each running from top to bottom in a fresh kernel: data download, cleaning, the linear regression, the GP, the GMM regimes, the hedge forecast and the portfolio. Functions used in more than one notebook (returns, the train--test split, the regression design, the regime fitting, the monthly data set and the forecast tests) are in one Python module. The code uses \texttt{pandas}, \texttt{statsmodels} (OLS with HAC errors), \texttt{scikit-learn} (GP, GMM, ridge, logistic regression, time-ordered cross-validation) and \texttt{matplotlib}; all random steps use a fixed seed, and the full run takes about 12 minutes in the course workspace.
+
+Three implementation decisions changed results and are worth reporting.
+\begin{itemize}
+\item \emph{The level of the GP curve.} A first version normalised the outcome (\texttt{normalize\_y=True}) and used a linear kernel without a constant. It produced a band of only $\pm 0.01$\% for gold in francs: the mean was fixed at the sample average with no uncertainty. Adding the constant $\sigma_0^2$ in \eqref{eq:kernel} and fitting returns in percent without normalisation gives the level its own uncertainty, comparable to an OLS interval.
+\item \emph{The curve band.} The band reported is for the latent curve $f$, not for a new week's return: the fitted noise variance is moved into the GP's diagonal term and the hyperparameters are kept fixed.
+\item \emph{The forecasting target.} An earlier version forecast next month's \emph{volatility} of gold in francs. Its own past predicted it well, but SMI stress and the franc added nothing. I replaced it with the correlation because the correlation answers the hedging question directly; the volatility notebooks remain in the repository history. The correlation models were then fixed before they were run, and every model tried is reported.
+\end{itemize}
+
+The GP hyperparameters come from numerical optimisation and can differ very slightly between machines; re-running changes GP results in the third decimal without changing any conclusion. All other results are reproduced exactly.
+
+% =====================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Gold protects in dollars, not in francs}
+\label{sec:res-linear}
+
+\Cref{tab:tail} reports the fitted return in an average training large-loss week, when the SMI falls by 4.41\%. Gold rises by 0.54\% in dollars, with an interval just above zero. In francs it falls by 0.16\%, and the interval comfortably contains zero. The franc appreciates by 0.70\% against the dollar in the same weeks, and the three numbers add up exactly: the franc removes the dollar protection. The raw averages tell the same story (gold $+0.33$\% in dollars, $-0.43$\% in francs, franc $-0.76$\%).
+
+\begin{table}[htbp]
+\caption{Step 1: fitted weekly return in an average large-loss week (SMI $-4.41$\%), training sample 2003--2017, Newey--West 95\% intervals. The franc column is USD/CHF: negative means the franc appreciates.}
+\label{tab:tail}
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+ & Gold in USD & USD/CHF & Gold in CHF \\
+\midrule
+Fitted return (\%) & $+0.54$ & $-0.70$ & $-0.16$ \\
+95\% interval (\%) & $[+0.01,\ +1.08]$ & $[-1.81,\ +0.41]$ & $[-1.24,\ +0.93]$ \\
+\addlinespace
+5th-percentile threshold (\%) & $+0.64$ & $-0.89$ & $-0.25$ \\
+95\% interval (\%) & $[-0.07,\ +1.36]$ & $[-2.62,\ +0.83]$ & $[-1.84,\ +1.34]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig1_tail_regression.png}
+\caption{Weekly gold returns against SMI returns, training sample. Red points are large-loss weeks; the dotted line is the $-2.60$\% threshold; the black line is the fitted regression \eqref{eq:tail}. In dollars (left) the line rises in the left tail; in francs (right) it does not.}
+\label{fig:tail}
+\end{figure}
+
+The extra slope $\gamma$ is not significant in any of the three regressions ($p \ge 0.43$), so the protection in dollars comes from gold's generally negative relation to the SMI rather than from a separate crash effect. With a 5th-percentile threshold (38 weeks) the point estimates move in the same direction, and the dollar interval now includes zero. Out of sample, the large-loss weeks of 2018--2026 were worse for gold: on average gold lost 0.70\% in dollars and 1.01\% in francs in those 35 weeks, and the linear model beats the no-reaction benchmark only for gold in francs (RMSE 3.08\% against 3.27\%).
+
+\subsection{The Gaussian process confirms the result without a threshold}
+\label{sec:res-gp}
+
+\Cref{fig:gp} shows the GP response curves. Gold in dollars has a band above zero at every SMI loss from $-2$\% to $-10$\%, and the curve rises with the size of the loss (from $+0.31$\% at $-2$\% to $+1.04$\% at $-10$\%). Gold in francs stays flat around zero, with a band that contains zero everywhere. For both gold series the marginal likelihood barely improves over a straight line (by 0.94 and 0.23 log points), so the data give no reason to bend it: the linear model of Step 1 was adequate.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig3_gp_response_curves.png}
+\caption{GP response curves with 95\% bands for the curve. Left: gold in dollars (orange) protects, gold in francs (blue) does not. Right: USD/CHF; the solid curve swings around $-15$\% because of the SNB week of January 2015, and the dashed curve, fitted without that week, is much smoother. Grey ticks mark the training weeks.}
+\label{fig:gp}
+\end{figure}
+
+The franc is where the GP finds non-linearity: the log marginal likelihood improves by 31.3 points. The robustness check shows that most of this comes from a single observation. Without the SNB week the improvement falls to 5.5 points, and the curve becomes nearly flat beyond moderate losses. The franc appreciates clearly for moderate losses (by 0.86\% at $-4.41$\%, band $[-1.52,-0.20]$), but in the most extreme weeks of 2008 it \emph{depreciated}, when the dollar itself was the refuge, in line with Grisse and Nitschka~\cite{grisse2015}. Out of sample the flexibility does not pay: for USD/CHF the GP's RMSE is 1.42\% against 1.07\% for the linear model, a symptom of over-fitting a handful of extreme weeks. A Mat\'ern kernel leaves the gold curves unchanged and over-fits less (RMSE 1.33\%).
+
+\subsection{Regimes found by the data tell the same story}
+\label{sec:res-gmm}
+
+BIC selects four regimes (\cref{fig:regimes}). The most informative is R1, a regime of moderate stress that covers about a third of all weeks: the SMI falls by 1.1\% on average and the franc appreciates. In the training sample gold gains 0.37\% in dollars (95\% interval $[0.07, 0.68]$), the franc appreciates by 0.38\% ($[-0.54,-0.21]$), and gold in francs returns exactly 0.00\% ($[-0.30, 0.30]$). This is the mechanism of Step 1, found without a threshold. The crisis regime R0 has only 11 training weeks, too few for a conclusion, and in the test period the R1 pattern weakens (gold $+0.22$\% in dollars, $+0.17$\% in francs, both intervals containing zero).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig5_gold_by_regime.png}
+\caption{Mean weekly return in each GMM regime with Newey--West 95\% intervals, training (left) and test (right). Regimes are ordered by mean SMI return (R0 lowest). In the moderate-stress regime R1, gold rises in dollars, the franc appreciates, and gold in francs is flat.}
+\label{fig:regimes}
+\end{figure}
+
+\subsection{The hedge is only weakly forecastable}
+\label{sec:res-forecast}
+
+\Cref{fig:corr} shows the target. Gold in francs protected (negative correlation) in 42\% of training months, especially in 2014--2017, but much less since 2020, when gold and equities rose together.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig7_hedge_correlation_over_time.png}
+\caption{Monthly correlation of daily gold-in-CHF and SMI returns. Green bars are months in which gold protected; the black line is the 12-month average.}
+\label{fig:corr}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{Forecasting next month's correlation (Fisher $z$), expanding window, 105 test months 2018--2026. $R^2_{OOS}$ is relative to the historical mean. The test compares each model with the one it extends (Clark--West, one-sided), and the GP with M4 (Diebold--Mariano, two-sided).}
+\label{tab:forecast}
+\centering
+\small
+\begin{tabular}{lrrl}
+\toprule
+Model & RMSE & $R^2_{OOS}$ (\%) & Test \\
+\midrule
+Historical mean & 0.328 & 0.0 & \\
+Persistence & 0.399 & $-48.0$ & \\
+M1: past of the hedge (A) & 0.328 & 0.0 & vs mean: $p=0.010$ \\
+M2: A + market stress & 0.328 & 0.2 & vs M1: $p=0.27$ \\
+M3: A + the franc block & \textbf{0.321} & \textbf{4.4} & vs M1: $p=0.006$ \\
+M4: A + B + C & 0.323 & 3.1 & vs M3: $p=0.91$ \\
+GP (all features) & 0.335 & $-4.0$ & vs M4: $p=0.08$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:forecast} gives the answer. Persistence is far worse than the historical mean, and the past of the hedge alone (M1) only matches it in RMSE (the Clark--West test, which allows for estimation noise in the larger model, still rejects at 1\%). Adding market stress changes nothing. Adding block C lowers the RMSE by 2.2\% and gives $R^2_{OOS} = 4.4$\%, significant at the 1\% level, and the result survives a correction for the closing-time gap ($R^2_{OOS} = 5.5$\%, $p=0.003$). Within block C, the largest coefficient is last month's correlation of gold \emph{in dollars} with the SMI; the franc's own correlation matters less. The GP is worse than the ridge models. Predicting only the sign is harder still: the logistic regression's Brier score (0.27) is worse than always predicting the historical frequency (0.24), significantly so ($p=0.02$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig8_hedge_forecasts.png}
+\caption{Left: realised correlation and the forecasts of the historical mean, M1 and M3. Right: cumulative squared-error gain over the historical mean; a rising line means the model is ahead. The gain of M3 builds up mostly in 2022--2023.}
+\label{fig:forecasts}
+\end{figure}
+
+Why is the gain so small? A correlation estimated from the 19 trading days of a median month is noisy even if the true correlation does not move: under a constant correlation the Fisher $z$ has a standard deviation of about $1/\sqrt{19-3} = 0.25$, against an observed standard deviation of 0.33. About 58\% of the month-to-month variance is therefore sampling noise that no model can forecast. This explains both the failure of persistence, which copies last month's noise into the forecast, and the failure of the sign classifier, since a correlation near zero has an essentially random sign.
+
+\subsection{Gold lowers the risk of a franc portfolio; the forecast does not}
+\label{sec:res-portfolio}
+
+\begin{table}[htbp]
+\caption{SMI and gold-in-CHF portfolios, monthly rebalancing, 2018--2026. ``Worst 10\%'' is the mean monthly return in the 11 worst SMI months. MV = minimum-variance weight \eqref{eq:mv}.}
+\label{tab:portfolio}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Strategy & Volatility (\% p.a.) & Max.\ drawdown (\%) & Worst 10\% (\%) & Gold weight (\%) \\
+\midrule
+SMI only & 12.5 & $-20.3$ & $-6.2$ & 0 \\
+Static 10\% gold & 11.6 & $-18.5$ & $-5.7$ & 10 \\
+MV, historical-mean correlation & \textbf{9.7} & $-13.7$ & $-3.9$ & 37 \\
+MV, M3 forecast & 9.7 & $-13.7$ & $-3.9$ & 37 \\
+MV, persistence & 9.9 & $-13.7$ & $-4.0$ & 36 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:portfolio} shows that gold matters for a franc investor even though it does not rise in a crash. A fixed 10\% allocation lowers volatility by one point, and the minimum-variance rule by almost three points, to 9.7\%; the worst drawdown falls from $-20.3$\% to $-13.7$\%. Both reductions are significant (Diebold--Mariano test on squared monthly returns, $p<0.001$). The forecast, by contrast, adds nothing: the strategy using the M3 correlation has the same volatility as the one using the historical mean (difference $+0.05$ points, $p=0.15$). \Cref{fig:portfolio} shows why: the gold weight is driven by the relative volatilities, and a 4\% gain in forecasting a noisy correlation barely moves it. The weight also reaches its 50\% cap in a quarter of the months.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig9_portfolio.png}
+\caption{Left: wealth of one franc invested in January 2018. Right: monthly gold weight of the minimum-variance strategies; the three lines almost coincide.}
+\label{fig:portfolio}
+\end{figure}
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+For an investor whose home currency is the Swiss franc, gold does not protect against large SMI losses. In dollars it does, by about half a percent in an average large-loss week, but the franc appreciates by about as much in the same weeks, and the two cancel. A linear regression, a Gaussian process without a threshold, and regimes found by a Gaussian mixture all lead to this conclusion, and the identity of log returns attributes the gap exactly to the franc. The Gaussian process adds one nuance: the franc's reaction is non-linear only because of a single event, the 2015 SNB decision, and in the deepest crisis weeks of 2008 the franc actually weakened against the dollar.
+
+Whether gold will protect next month is only weakly predictable. Last month's correlations of gold in dollars and of the franc with the SMI improve on the historical mean by 4.4\%, market stress adds nothing, and more than half of the monthly variation is sampling noise. In a portfolio, this forecast is worth nothing, yet gold itself lowers the volatility and the drawdown of a franc investor substantially. Gold is a diversifier for a franc investor, not a crash hedge.
+
+The study has clear limits. There are only 35 large-loss weeks in the test period, so out-of-sample evidence on crashes is thin; the results rest on one sample split; Gaussian likelihoods are a crude model for heavy-tailed returns; the SMI series excludes dividends, and the portfolio ignores costs; and gold's strong rally since 2024 flatters every gold strategy. A correlation measured over three months instead of one would be less noisy; I did not test it, to avoid choosing the target after seeing the results. Natural extensions are a dedicated correlation model such as DCC-GARCH~\cite{engle2002}, intraday data to measure correlations more precisely, and other investors whose currency is a safe haven, such as yen investors.
+
+\bibliographystyle{siamplain}
+\bibliography{references}
+
+% =====================================================================
+\appendix
+\section{Declaration of tools used}
+\label{app:tools}
+
+% ---------------------------------------------------------------------
+% TO DO (Meline): write this section yourself before submitting
+% (Requirements 5.2 and 6.6). List every tool and what you used it for.
+% Below is the list of uses to declare; rewrite it in your own words.
+% ---------------------------------------------------------------------
+
+\textbf{[To be completed by the author before submission.]}
+
+\begin{itemize}
+\item \emph{Software:} Python 3.14 with pandas, NumPy, SciPy, statsmodels, scikit-learn, matplotlib and yfinance; Jupyter notebooks in Visual Studio Code and the Nuvolos workspace; Git and GitHub; Overleaf with the SIAM template.
+\item \emph{Claude (Anthropic), generative AI assistant:} revising the project proposal and choosing the forecasting question; planning the repository structure; writing the code of the notebooks and of the Python module (data download and cleaning, linear and GP regressions, GMM regimes, hedge forecast, portfolio evaluation); reviewing reproducibility; drafting the README; drafting this paper, which the author then [revised / rewrote].
+\item \emph{GitHub Copilot in VS Code:} [state whether and how it was used].
+\end{itemize}
+
+\end{document}
