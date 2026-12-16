@@ -41,14 +41,6 @@ def large_loss_flag(smi_returns, q=0.10, train_end=TRAIN_END):
     return smi_returns < threshold, threshold
 
 
-def monthly_realized_vol(daily_returns, min_days=15):
-    """Monthly realized volatility = sqrt(sum of squared daily log returns).
-    Months with fewer than min_days trading days are dropped."""
-    month = daily_returns.index.to_period("M")
-    rv = np.sqrt((daily_returns ** 2).groupby(month).sum())
-    n_days = daily_returns.groupby(month).count()
-    return rv[n_days.iloc[:, 0] >= min_days]
-
 # ---------------------------------------------------------------------------
 # Modelling helpers (used in 03_linear, 04_gp and 06_hedge_forecast)
 # ---------------------------------------------------------------------------

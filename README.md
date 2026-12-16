@@ -23,16 +23,18 @@ Open the notebooks in `notebooks/` and run each one from top to bottom on a fres
 | Notebook | What it does | Time |
 | --- | --- | --- |
 | `01_get_data` | Downloads daily prices from Yahoo Finance into `data/raw/` (needs internet) | < 1 min |
-| `02_clean` | Aligns the series, builds gold in CHF, weekly returns, the large-loss flag | < 1 min |
+| `02_clean` | Aligns the series, builds gold in CHF, weekly returns, the large-loss flag; counts the 270 monthly correlations | < 1 min |
 | `03_linear` | Step 1: regression of gold on the SMI with a large-loss slope (CHF, USD, USD/CHF) | < 1 min |
-| `04_gp` | Step 2: Gaussian process response curves; robustness without the SNB week and with a Matérn kernel | ≈ 3 min |
+| `04_gp` | Step 2: Gaussian process response curves; robustness without the SNB week and with a Matérn kernel | ≈ 4 min |
 | `05_regimes` | Market regimes with a Gaussian mixture; gold's return in each regime | < 1 min |
 | `06_hedge_forecast` | Forecast of next month's gold–SMI correlation, expanding window 2018–2026 | ≈ 6 min |
 | `07_portfolio` | SMI + gold portfolios in CHF: value of gold and of the forecast | < 1 min |
 
 `02` must run after `01`, and `07` after `06` (it reads `results/forecasts_hedge.csv`). Notebooks `03` to `06` only need the output of `02`. Shared functions are in `src/utils.py`.
 
-**Total running time: about 10 minutes** on a laptop or in the provided Nuvolos workspace. No other computing resource is used.
+**Total running time: about 12 minutes** on a laptop or in the provided Nuvolos workspace. No other computing resource is used.
+
+All random steps use a fixed seed. The Gaussian process hyperparameters are found by numerical optimisation, which can end at very slightly different values on another machine: re-running `04_gp` and `06_hedge_forecast` elsewhere can change the GP figures in the third decimal (for example the GP's RMSE in Table 10), without changing any conclusion. All other results are identical.
 
 ## Outputs
 
