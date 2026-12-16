@@ -225,3 +225,7 @@ __marimo__/
 .vscode/
 .venv/
 .DS_Store
+
+# Yahoo Finance data: not redistributed, downloaded by notebooks/01_get_data (Requirement 4.15)
+data/raw/*.csv
+data/processed/*.csv

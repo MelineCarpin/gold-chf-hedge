@@ -38,7 +38,7 @@ Open the notebooks in `notebooks/` and run each one from top to bottom on a fres
 
 - `figures/`: every figure in the paper (`fig1` to `fig9`).
 - `results/`: every table in the paper as CSV (`table1` to `table15`), plus the monthly forecasts and portfolio returns.
-- `data/processed/`: the cleaned data produced by `02_clean`.
+- `data/raw/` and `data/processed/`: the downloaded and cleaned data, created by `01_get_data` and `02_clean` (not stored in the repository, see Data).
 
 ## Data
 
@@ -50,7 +50,7 @@ Source: Yahoo Finance, downloaded with the `yfinance` package (`01_get_data`). D
 
 Cleaning (`02_clean`): only days with all three prices are kept, which gives 5,623 days; 384 days are dropped. Gold in CHF = gold in USD × USD/CHF. Friday-to-Friday log returns give 1,202 non-overlapping weeks; 110 are large-loss weeks (SMI return below its 10th percentile, computed on 2003–2017 only). Training sample 2003–2017, test sample 2018–2026.
 
-Yahoo Finance data are provided for personal use. The CSV files are included so that the results can be checked; running `01_get_data` downloads them again. Yahoo may revise past prices slightly, so a new download can change the last digits of some results.
+**Licence.** Yahoo Finance data are provided for personal use and may not be redistributed, so the data files are not stored in this public repository (Requirement 4.15). `01_get_data` downloads them; it needs an internet connection and the `yfinance` package. Yahoo occasionally revises past prices, so a new download can differ slightly from the data used in the paper (5,623 days, 1,202 weeks); small differences in the last digits of some results are then expected.
 
 ## Paper, video and AI tools
 
