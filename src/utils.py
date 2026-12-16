@@ -50,7 +50,7 @@ def monthly_realized_vol(daily_returns, min_days=15):
     return rv[n_days.iloc[:, 0] >= min_days]
 
 # ---------------------------------------------------------------------------
-# Modelling helpers (used in 03_linear, 04_gp and 05_volatility)
+# Modelling helpers (used in 03_linear, 04_gp and 06_hedge_forecast)
 # ---------------------------------------------------------------------------
 
 def train_test_split_time(df, train_end=TRAIN_END):
@@ -81,25 +81,8 @@ def fit_tail_regression(y, smi_returns, large_loss, hac_lags=4):
 
 
 # ---------------------------------------------------------------------------
-# Monthly features for the volatility forecast (used in 05_volatility)
+# Forecast evaluation (used in 06_hedge_forecast)
 # ---------------------------------------------------------------------------
-
-def monthly_features(daily_returns, min_days=15):
-    """Month-t information from daily log returns: realized volatility of each series,
-    the SMI monthly return, and the within-month correlation of gold (USD) with USD/CHF.
-    Months with fewer than min_days trading days are dropped."""
-    month = daily_returns.index.to_period("M")
-    g = daily_returns.groupby(month)
-    out = pd.DataFrame({
-        "rv_gold_chf": np.sqrt((daily_returns["gold_chf"] ** 2).groupby(month).sum()),
-        "rv_smi": np.sqrt((daily_returns["smi"] ** 2).groupby(month).sum()),
-        "rv_usdchf": np.sqrt((daily_returns["usdchf"] ** 2).groupby(month).sum()),
-        "ret_smi": g["smi"].sum(),
-        "corr_gold_usdchf": g.apply(lambda d: d["gold_usd"].corr(d["usdchf"])),
-        "n_days": g.size(),
-    })
-    return out[out["n_days"] >= min_days].drop(columns="n_days")
-
 
 def clark_west(y, pred_small, pred_large, hac_lags=3):
     """Clark-West (2007) test of equal predictive accuracy for NESTED models.
@@ -115,7 +98,7 @@ def clark_west(y, pred_small, pred_large, hac_lags=3):
 
 
 # ---------------------------------------------------------------------------
-# Market regimes with a Gaussian mixture (used in 06_regimes and 07_volatility_expanding)
+# Market regimes with a Gaussian mixture (used in 05_regimes and 06_hedge_forecast)
 # ---------------------------------------------------------------------------
 
 REGIME_FEATURES = ["smi", "usdchf", "lrv_smi"]
@@ -158,32 +141,74 @@ def stress_regimes(scaler, gmm, order):
     return [f"R{j}" for j, m in enumerate(means) if m < 0]
 
 
+def diebold_mariano(y, pred_a, pred_b, hac_lags=3):
+    """Diebold-Mariano test of equal squared-error accuracy for NON-nested forecasts.
+    Positive t = forecast b is more accurate than forecast a. Returns (t statistic, two-sided p-value)."""
+    import statsmodels.api as sm
+    from scipy import stats
+    y, a, b = map(np.asarray, (y, pred_a, pred_b))
+    d = (y - a) ** 2 - (y - b) ** 2
+    res = sm.OLS(d, np.ones_like(d)).fit(cov_type="HAC", cov_kwds={"maxlags": hac_lags})
+    t = float(res.tvalues[0])
+    return t, float(2 * (1 - stats.norm.cdf(abs(t))))
+
+
 # ---------------------------------------------------------------------------
-# Volatility forecast data set (used in 05_volatility and 07_volatility_expanding)
+# Hedge forecast data set (used in 06_hedge_forecast)
 # ---------------------------------------------------------------------------
 
-VOL_BLOCKS = {
-    "A. Own past": ["lrv_1m", "lrv_3m", "lrv_6m"],
-    "B. SMI stress": ["lrv_smi", "ret_smi"],
-    "C. The franc": ["lrv_usdchf", "corr_gold_usdchf"],
+HEDGE_BLOCKS = {
+    "A. Past of the hedge": ["corr_1m", "corr_3m", "corr_6m"],
+    "B. Market stress": ["lrv_smi", "ret_smi"],          # + GMM stress probability, added in the notebook
+    "C. The franc": ["corr_gusd_smi", "corr_fx_smi", "lrv_usdchf"],
 }
 
 
-def volatility_dataset(daily_prices):
-    """One row per TARGET month: features measured in the previous month, and the
-    target log realized volatility of gold in CHF in the target month."""
-    monthly = monthly_features(log_returns(daily_prices))
-    assert all((b - a).n == 1 for a, b in zip(monthly.index[:-1], monthly.index[1:])), "months not consecutive"
-    lrv = np.log(monthly["rv_gold_chf"])
-    data = pd.DataFrame({
-        "lrv_1m": lrv,
-        "lrv_3m": lrv.rolling(3).mean(),
-        "lrv_6m": lrv.rolling(6).mean(),
-        "lrv_smi": np.log(monthly["rv_smi"]),
-        "ret_smi": monthly["ret_smi"],
-        "lrv_usdchf": np.log(monthly["rv_usdchf"]),
-        "corr_gold_usdchf": monthly["corr_gold_usdchf"],
-        "target": lrv.shift(-1),
-    }).dropna()
+def hedge_dataset(daily_prices, min_days=15, lead_adjust_target=False):
+    """One row per TARGET month T.
+    Features (measured in month T-1, from daily log returns):
+      corr_1m / corr_3m / corr_6m : correlation of gold in CHF with the SMI over the last 1, 3, 6 months
+      lrv_smi, ret_smi            : log realized volatility and return of the SMI
+      corr_gusd_smi, corr_fx_smi  : correlation of gold in USD and of USD/CHF with the SMI
+      lrv_usdchf                  : log realized volatility of USD/CHF
+    Target: Fisher z = arctanh of the correlation of gold in CHF with the SMI in month T.
+    lead_adjust_target=True correlates gold with SMI(day d) + SMI(day d+1) in the target only,
+    because gold closes about two hours after the SMI (robustness check)."""
+    r = log_returns(daily_prices)
+    month = r.index.to_period("M")
+    n_days = r.groupby(month).size()
+    months = n_days[n_days >= min_days].index
+
+    def corr(x, a, b):
+        return x[a].corr(x[b])
+
+    rows = {}
+    for t in months:
+        cur = r[month == t]
+        last = lambda k: r[(month > t - k) & (month <= t)]
+        rows[t] = {
+            "corr_1m": corr(cur, "gold_chf", "smi"),
+            "corr_3m": corr(last(3), "gold_chf", "smi"),
+            "corr_6m": corr(last(6), "gold_chf", "smi"),
+            "lrv_smi": np.log(np.sqrt((cur["smi"] ** 2).sum())),
+            "ret_smi": cur["smi"].sum(),
+            "corr_gusd_smi": corr(cur, "gold_usd", "smi"),
+            "corr_fx_smi": corr(cur, "usdchf", "smi"),
+            "lrv_usdchf": np.log(np.sqrt((cur["usdchf"] ** 2).sum())),
+        }
+    data = pd.DataFrame(rows).T.astype(float)
+    data.index = pd.PeriodIndex(data.index, freq="M")
+    assert all((b - a).n == 1 for a, b in zip(data.index[:-1], data.index[1:])), "months not consecutive"
+
+    if lead_adjust_target:
+        smi_2day = r["smi"] + r["smi"].shift(-1)
+        target = pd.Series({t: np.corrcoef(r.loc[month == t, "gold_chf"],
+                                           smi_2day[month == t].fillna(0))[0, 1] for t in months})
+        target.index = pd.PeriodIndex(target.index, freq="M")
+    else:
+        target = data["corr_1m"]
+    data["target"] = np.arctanh(target).shift(-1)
+
+    data = data.iloc[5:].dropna()        # first 5 months lack a full 6-month window
     data.index = data.index + 1          # label each row by the month being forecast
     return data
