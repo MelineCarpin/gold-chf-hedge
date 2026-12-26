@@ -14,7 +14,8 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-In the Nuvolos workspace, `pip install -r requirements.txt` in a terminal is enough. If an older Python cannot install these exact versions, remove the `==…` parts and install the latest versions instead.
+Tested in a fresh clone in the Nuvolos workspace (Python 3.12) with the same three commands: all pinned versions install. If an older Python cannot install these exact versions, remove the `==…` parts and install the latest versions instead.
+
 
 ## Run
 
@@ -32,6 +33,12 @@ Open the notebooks in `notebooks/` and run each one from top to bottom on a fres
 
 `02` must run after `01`, and `07` after `06` (it reads `results/forecasts_hedge.csv`). Notebooks `03` to `06` only need the output of `02`. Shared functions are in `src/utils.py`.
 
+To run all notebooks from a terminal instead (Linux, macOS or Nuvolos):
+
+```
+for n in 01_get_data 02_clean 03_linear 04_gp 05_regimes 06_hedge_forecast 07_portfolio; do jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 notebooks/$n.ipynb || break; done
+```
+
 **Total running time: about 12 minutes** on a laptop or in the provided Nuvolos workspace. No other computing resource is used.
 
 All random steps use a fixed seed. The Gaussian process hyperparameters are found by numerical optimisation, which can end at very slightly different values on another machine: re-running `04_gp` and `06_hedge_forecast` elsewhere can change the GP figures in the third decimal (for example the GP's RMSE in Table 10), without changing any conclusion. All other results are identical.
@@ -39,7 +46,7 @@ All random steps use a fixed seed. The Gaussian process hyperparameters are foun
 ## Outputs
 
 - `figures/`: every figure in the paper (`fig1` to `fig9`).
-- `results/`: every table in the paper as CSV (`table1` to `table15`), plus the monthly forecasts and portfolio returns.
+- `results/`: every table in the paper as CSV (`table0` to `table15`), plus the monthly forecasts and portfolio returns.
 - `data/raw/` and `data/processed/`: the downloaded and cleaned data, created by `01_get_data` and `02_clean` (not stored in the repository, see Data).
 
 ## Data
@@ -56,6 +63,6 @@ Cleaning (`02_clean`): only days with all three prices are kept, which gives 5,6
 
 ## Paper, video and AI tools
 
-- Paper: `paper.pdf`
-- Video (about 15 minutes): see `recording.mp4` or the link here: [to be added]
+- Paper: `report_MélineCarpin.pdf` see in the folder paper
+- - Video presentation (13 minutes): the file is too large for the repository; the link is in [VIDEO.md](VIDEO.md).
 - The AI tools used and what they were used for are declared in the appendix of the paper.
