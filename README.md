@@ -61,8 +61,13 @@ Cleaning (`02_clean`): only days with all three prices are kept, which gives 5,6
 
 **Licence.** Yahoo Finance data are provided for personal use and may not be redistributed, so the data files are not stored in this public repository (Requirement 4.15). `01_get_data` downloads them; it needs an internet connection and the `yfinance` package. Yahoo occasionally revises past prices, so a new download can differ slightly from the data used in the paper (5,623 days, 1,202 weeks); small differences in the last digits of some results are then expected.
 
-## Paper, video and AI tools
+## Paper and AI tools
 
 - Paper: `report_MélineCarpin.pdf` see in the folder paper
-- - Video presentation (13 minutes): the file is too large for the repository; the link is in [VIDEO.md](VIDEO.md).
+
 - The AI tools used and what they were used for are declared in the appendix of the paper.
+
+## Video presentation
+
+Recording of the presentation (about 15 minutes): [watch on Google Drive](https://drive.google.com/file/d/14tJF0QII_r7xw_xuj99kDSDXRC8AiKIY/view?usp=sharing)
+the file is too large for the repository;
