@@ -1,3 +1,11 @@
+# Attribution: this module was written by an AI assistant, Claude (Anthropic),
+# at my request: it was asked to collect the functions shared by the notebooks
+# (data loading, returns, train-test split, the large-loss regression design,
+# the Gaussian mixture regimes, the monthly data set) and to implement the
+# Clark-West and Diebold-Mariano tests, which are not available in the
+# libraries used. I ran and tested it through the notebooks. See Appendix A
+# of the paper.
+
 """Shared functions for the gold-in-CHF project."""
 import numpy as np
 import pandas as pd
