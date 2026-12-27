@@ -69,5 +69,5 @@ Cleaning (`02_clean`): only days with all three prices are kept, which gives 5,6
 
 ## Video presentation
 
-Recording of the presentation (about 15 minutes): [watch on Google Drive](https://drive.google.com/file/d/14tJF0QII_r7xw_xuj99kDSDXRC8AiKIY/view?usp=sharing)
+Recording of the presentation (12min30 minutes): [watch on Google Drive](https://drive.google.com/file/d/14tJF0QII_r7xw_xuj99kDSDXRC8AiKIY/view?usp=sharing)
 the file is too large for the repository;
