@@ -6,16 +6,25 @@ The project asks whether gold still rises in Swiss francs when the SMI falls sha
 
 ## Install
 
-Developed with Python 3.14.3; `requirements.txt` pins the exact package versions used. From the repository folder:
+Requirements: Python 3.12 or later and an internet connection (to download the packages and the Yahoo Finance data). Developed with Python 3.14.3; `requirements.txt` pins the exact package versions used.
 
 ```
+git clone https://github.com/MelineCarpin/gold-chf-hedge.git
+cd gold-chf-hedge
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate          # Windows (PowerShell): .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-Tested in a fresh clone in the Nuvolos workspace (Python 3.12) with the same three commands: all pinned versions install. If an older Python cannot install these exact versions, remove the `==…` parts and install the latest versions instead.
+Then start Jupyter from the same terminal, so that the notebooks use this environment:
 
+```
+jupyter lab
+```
+
+In VS Code, open the repository folder and select the `.venv` kernel instead.
+
+Tested in a fresh clone in the Nuvolos workspace (Python 3.12) with these commands: all pinned versions install and every notebook runs. If an older Python cannot install these exact versions, remove the `==…` parts and install the latest versions instead.
 
 ## Run
 
@@ -63,11 +72,11 @@ Cleaning (`02_clean`): only days with all three prices are kept, which gives 5,6
 
 ## Paper and AI tools
 
-- Paper: `report_MélineCarpin.pdf` see in the folder paper
+- Paper: [paper/report_MélineCarpin.pdf](paper/report_MélineCarpin.pdf)
 
 - The AI tools used and what they were used for are declared in the appendix of the paper.
 
 ## Video presentation
 
-Recording of the presentation (12min30 minutes): [watch on Google Drive](https://drive.google.com/file/d/14tJF0QII_r7xw_xuj99kDSDXRC8AiKIY/view?usp=sharing)
+Recording of the presentation (12min30 ): [watch on Google Drive](https://drive.google.com/file/d/14tJF0QII_r7xw_xuj99kDSDXRC8AiKIY/view?usp=sharing)
 the file is too large for the repository;
